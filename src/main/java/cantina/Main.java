@@ -112,6 +112,15 @@ public class Main {
             }
         }
 
+        String codigoCupom = lerTexto("insira o codigo do cupom (enter para nenhum): ");
+        if (!codigoCupom.isBlank()) {
+            try {
+                builder.cupom(Cupom.builder().codigo(codigoCupom).percentual(lerInteiro("percentual do desconto: ")).build());
+            } catch (IllegalStateException e) {
+                System.out.println("cupom nao aplicado: " + e.getMessage());
+            }
+        }
+
         try {
             Pedido pedido = builder.build();
             pedidos.put(pedido.getNumero(), pedido);

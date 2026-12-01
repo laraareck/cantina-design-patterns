@@ -206,6 +206,12 @@ Cupom cupom = Cupom.builder()
         .build();
 ```
 
+O `PedidoBuilder` também ganhou um novo passo de montagem, o `cupom(...)`. Ele é opcional: quando informado, o `build()` cria o pedido já com o cupom aplicado.
+
+```java
+Pedido pedido = new PedidoBuilder().numero(2).cliente("Bruno").adicionarItem(paoDeQueijo, 2).cupom(cupom).build();
+```
+
 ### Command
 
 **Classes:**
@@ -286,3 +292,4 @@ src/test/java/cantina/
 | Integrante | GitHub | Contribuição |
 |---|---|---|
 | Mateus Leal Hemkemeier | [@mateuslh](https://github.com/mateuslh) | Cupom de desconto: classe `Cupom` com Builder, `AplicarCupomCommand` (com desfazer), alterações no `Pedido` para calcular subtotal, desconto e total, opção "7 - Aplicar cupom de desconto" no menu e atualização do README. |
+| Pedro Ernesto | [@Theordep](https://github.com/Theordep) | Novo passo de montagem `cupom(...)` no `PedidoBuilder` (o `build()` aplica o cupom no pedido criado), pergunta do cupom ao criar um pedido no menu e atualização do README. |

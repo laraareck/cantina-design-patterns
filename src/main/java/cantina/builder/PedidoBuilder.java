@@ -5,6 +5,8 @@ import cantina.model.Pedido;
 import cantina.model.Pedido.TipoConsumo;
 import cantina.model.Produto;
 
+import cantina.model.Cupom;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,7 +15,7 @@ import java.util.List;
  *
  * Monta um {@link Pedido} passo a passo. O pedido tem campos obrigatórios
  * (número, cliente, ao menos um item) e opcionais (tipo de consumo,
- * observação). Em vez de um construtor com muitos parâmetros, cada passo
+ * observação e agora o cupom). Em vez de um construtor com muitos parâmetros, cada passo
  * da montagem é um método encadeável, e o {@link #build()} valida tudo
  * antes de criar o objeto.
  *
@@ -35,6 +37,9 @@ public class PedidoBuilder {
     private TipoConsumo tipoConsumo = TipoConsumo.LOCAL;
     private String observacao = "";
     private final List<ItemPedido> itens = new ArrayList<>();
+
+    private Cupom cupom;
+
 
     public PedidoBuilder numero(int numero) {
         this.numero = numero;
@@ -66,6 +71,12 @@ public class PedidoBuilder {
         return this;
     }
 
+    // Passo opcional: o pedido ele já é montado com o cupom aplicado
+    public PedidoBuilder cupom(Cupom cupom) {
+        this.cupom = cupom;
+        return this;
+    }
+
     public Pedido build() {
         if (numero == null || numero <= 0) {
             throw new IllegalStateException("O pedido precisa de um número válido.");
@@ -76,6 +87,10 @@ public class PedidoBuilder {
         if (itens.isEmpty()) {
             throw new IllegalStateException("O pedido precisa de pelo menos um item.");
         }
-        return new Pedido(numero, cliente.trim(), tipoConsumo, observacao, itens);
+        Pedido pedido = new Pedido(numero, cliente.trim(), tipoConsumo, observacao, itens);
+        if (cupom != null) {
+            pedido.aplicarCupom(cupom);
+        }
+        return pedido;
     }
 }
