@@ -8,18 +8,19 @@ import java.util.List;
 /**
  * Pattern COMMAND: invocador.
  *
- * Executa os comandos e guarda o histórico do que deu certo, o que permite
- * desfazer a última ação. O atendente não sabe o que cada comando faz:
- * ele só chama executar() e desfazer().
+ * Executa os comandos e controla o histórico para desfazer ou refazer ações.
+ * O atendente não sabe o que cada comando faz: ele só chama executar() e desfazer().
  */
 public class Atendente {
 
     private final Deque<Comando> historico = new ArrayDeque<>();
+    private final Deque<Comando> desfeitos = new ArrayDeque<>();
 
     /** Executa o comando; só entra no histórico se não lançar erro. */
     public void executar(Comando comando) {
         comando.executar();
         historico.push(comando);
+        desfeitos.clear();
     }
 
     /** Desfaz o último comando executado. Retorna o comando desfeito. */
@@ -27,8 +28,22 @@ public class Atendente {
         if (historico.isEmpty()) {
             throw new IllegalStateException("Não há ações para desfazer.");
         }
-        Comando comando = historico.pop();
+        Comando comando = historico.peek();
         comando.desfazer();
+        historico.pop();
+        desfeitos.push(comando);
+        return comando;
+    }
+
+    /** Refaz a última ação desfeita. Retorna o comando refeito. */
+    public Comando refazerUltimo() {
+        if (desfeitos.isEmpty()) {
+            throw new IllegalStateException("Não há ações para refazer");
+        }
+        Comando comando = desfeitos.peek();
+        comando.executar();
+        desfeitos.pop();
+        historico.push(comando);
         return comando;
     }
 

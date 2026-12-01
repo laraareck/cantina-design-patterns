@@ -8,7 +8,7 @@ Aplicação de console para registrar pedidos em uma cantina. O atendente:
 
 1. consulta o cardápio;
 2. monta um novo pedido passo a passo (cliente, consumo no local ou para viagem, observação e itens);
-3. altera o pedido depois de criado (adicionar ou remover itens, aplicar cupom de desconto), podendo **desfazer** a última ação;
+3. altera o pedido depois de criado (adicionar ou remover itens, aplicar cupom de desconto), podendo **desfazer** a última ação e refazê-la;
 4. finaliza o pedido, que a partir daí não aceita mais alterações (a finalização também pode ser desfeita, reabrindo o pedido).
 
 Os dados ficam apenas em memória, sem banco de dados.
@@ -105,6 +105,7 @@ Total: R$ 18,00
 5 - Ver histórico de ações
 6 - Finalizar pedido
 7 - Aplicar cupom de desconto
+8 - Refazer ação desfeita
 0 - Voltar
 Opção: 7
 Código do cupom: aluno10
@@ -119,6 +120,8 @@ Total: R$ 16,20
 ...
 Opção: 3
 Desfeito: Aplicar cupom ALUNO10 (-10%)
+Opção: 8
+Refeito: Aplicar cupom ALUNO10 (-10%)
 ```
 
 ### Cupom de desconto (opção 7)
@@ -126,6 +129,10 @@ Desfeito: Aplicar cupom ALUNO10 (-10%)
 Pede o código do cupom e a porcentagem de desconto, e aplica no pedido. O código fica sempre em maiúsculo e a porcentagem tem que ser de 1 a 100. Se aplicar outro cupom, ele substitui o que estava antes. Desfazendo (opção 3), volta o cupom anterior, ou o pedido fica sem cupom se não tinha nenhum. Depois de finalizado, o pedido não aceita mais cupom.
 
 O total do pedido já sai com o desconto, então a listagem e o relatório do dia também mostram o valor com desconto.
+
+### Refazer (opção 8)
+
+Refaz a última ação que desfizemos, executando o mesmo comando novamente. Se fizermos uma ação nova, limpamos o que estava disponível para refazer. Se não houver ação desfeita, nada é refeito e o sistema mostra um erro.
 
 ### Relatório do dia (opção 5)
 
@@ -167,13 +174,16 @@ Erro esperado: O pedido precisa de pelo menos um item.
 ...
 Desfazendo: Remover Pão de queijo
 ...
+Refazendo: Remover Pão de queijo
+...
 Tentando alterar pedido finalizado:
 Erro esperado: O pedido #1 já foi finalizado.
 
 Histórico de ações:
 1. Adicionar 1x Coxinha
 2. Adicionar 1x Suco natural
-3. Finalizar pedido #1
+3. Remover Pão de queijo
+4. Finalizar pedido #1
 ```
 
 ## Design patterns utilizados
@@ -220,11 +230,11 @@ Pedido pedido = new PedidoBuilder().numero(2).cliente("Bruno").adicionarItem(pao
 |---|---|
 | Command (interface) | `command.Comando` (`executar()`, `desfazer()`, `descricao()`) |
 | Comandos concretos | `AdicionarItemCommand`, `RemoverItemCommand`, `FinalizarPedidoCommand`, `AplicarCupomCommand` |
-| Invoker | `command.Atendente` (executa e guarda o histórico) |
+| Invoker | `command.Atendente` (executa, guarda o histórico e controla desfazer/refazer) |
 | Receiver | `model.Pedido` |
 | Client | `Main` (cria os comandos a partir das opções do menu) |
 
-**Problema resolvido:** cada ação sobre o pedido vira um **objeto**. O `Atendente` executa qualquer comando sem saber o que ele faz, guarda o histórico e consegue **desfazer** a última ação. Cada comando sabe desfazer a si mesmo: por exemplo, `RemoverItemCommand` guarda o item removido para conseguir devolvê-lo. Um comando só entra no histórico se for executado sem erro.
+**Problema resolvido:** cada ação sobre o pedido vira um **objeto**. O `Atendente` executa qualquer comando sem saber o que ele faz, guarda o histórico e consegue **desfazer e refazer** ações. Cada comando sabe desfazer a si mesmo: por exemplo, `RemoverItemCommand` guarda o item removido para conseguir devolvê-lo. Um comando só entra no histórico se for executado sem erro.
 
 **Como estender:** para criar um novo comando, implemente `Comando` com `executar()` e `desfazer()` e adicione uma opção no menu que o envie ao `Atendente`. O `Atendente` não precisa ser alterado.
 
@@ -237,6 +247,14 @@ No Builder, criamos o `Cupom` do mesmo jeito que o `Pedido`: o construtor é pri
 No Command, criamos o `AplicarCupomCommand`. Quando executa, ele guarda o cupom que o pedido tinha antes e aplica o novo. No desfazer, ele coloca de volta o cupom antigo, ou tira o cupom se o pedido não tinha nenhum. Com isso dá para aplicar vários cupons e ir desfazendo um por um. Não precisamos mexer no `Atendente`, só criar o comando e colocar a opção no menu.
 
 No `Pedido`, entraram os métodos `aplicarCupom()`, `removerCupom()`, `getCupom()`, `subtotal()` e `desconto()`. O `total()` agora é o subtotal menos o desconto, e o resumo do pedido mostra uma linha com o cupom. Assim como os itens, o cupom só pode ser mudado enquanto o pedido está aberto.
+
+## Extensão: refazer (redo)
+
+Adicionamos a opção de refazer a última ação desfeita, disponível no menu do pedido pela opção 8. Para isso, o `Atendente` ganhou uma segunda pilha, que guarda os comandos desfeitos.
+
+O `desfazerUltimo()` move o comando desfeito para essa pilha. O `refazerUltimo()` executa novamente o comando e o devolve ao histórico. Uma ação nova limpa a pilha de refazer, porque o contexto das ações desfeitas mudou.
+
+Se a execução do refazer falhar, o comando continua disponível para uma nova tentativa e não entra no histórico. Não precisamos mexer em nenhum comando concreto: cada um já sabe executar e desfazer a própria ação.
 
 ## Estrutura do projeto
 
@@ -293,3 +311,4 @@ src/test/java/cantina/
 |---|---|---|
 | Mateus Leal Hemkemeier | [@mateuslh](https://github.com/mateuslh) | Cupom de desconto: classe `Cupom` com Builder, `AplicarCupomCommand` (com desfazer), alterações no `Pedido` para calcular subtotal, desconto e total, opção "7 - Aplicar cupom de desconto" no menu e atualização do README. |
 | Pedro Ernesto | [@Theordep](https://github.com/Theordep) | Novo passo de montagem `cupom(...)` no `PedidoBuilder` (o `build()` aplica o cupom no pedido criado), pergunta do cupom ao criar um pedido no menu e atualização do README. |
+| Carlos Eduardo Bez Fontana | [@carloseduardob](https://github.com/carloseduardob) | Refazer ações no Command: segunda pilha no `Atendente`, opção "8 - Refazer ação desfeita" no menu e atualização do README. |
