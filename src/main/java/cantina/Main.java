@@ -218,6 +218,7 @@ public class Main {
             System.out.println("5 - Ver histórico de ações");
             System.out.println("6 - Finalizar pedido");
             System.out.println("7 - Aplicar cupom de desconto");
+            System.out.println("8 - Refazer ação desfeita");
             System.out.println("0 - Voltar");
             int opcao = lerInteiro("Opção: ");
             try {
@@ -243,6 +244,10 @@ public class Main {
                     case 5 -> mostrarHistorico(atendente.historico());
                     case 6 -> executar(atendente, new FinalizarPedidoCommand(pedido));
                     case 7 -> executar(atendente, new AplicarCupomCommand(pedido, lerCupom()));
+                    case 8 -> {
+                        Comando refeito = atendente.refazerUltimo();
+                        System.out.println("Refeito: " + refeito.descricao());
+                    }
                     case 0 -> {
                         return;
                     }
@@ -353,6 +358,10 @@ public class Main {
 
         System.out.println();
         System.out.println("Desfazendo: " + atendente.desfazerUltimo().descricao());
+        System.out.println(pedido.resumo());
+
+        System.out.println();
+        System.out.println("Refazendo: " + atendente.refazerUltimo().descricao());
         System.out.println(pedido.resumo());
 
         System.out.println();
