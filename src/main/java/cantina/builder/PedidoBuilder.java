@@ -36,6 +36,7 @@ public class PedidoBuilder {
     private String cliente;
     private TipoConsumo tipoConsumo = TipoConsumo.LOCAL;
     private String observacao = "";
+    private Integer mesa; 
     private final List<ItemPedido> itens = new ArrayList<>();
 
     private Cupom cupom;
@@ -66,6 +67,19 @@ public class PedidoBuilder {
         return this;
     }
 
+    public PedidoBuilder mesa(int mesa) {
+        this.mesa = mesa;
+        return this;
+    }
+    
+    public void definirMesa(int mesa) {
+        this.mesa = mesa;
+    }
+
+    public Integer getMesa() {
+        return mesa;
+    }
+
     public PedidoBuilder adicionarItem(Produto produto, int quantidade) {
         this.itens.add(new ItemPedido(produto, quantidade));
         return this;
@@ -87,7 +101,19 @@ public class PedidoBuilder {
         if (itens.isEmpty()) {
             throw new IllegalStateException("O pedido precisa de pelo menos um item.");
         }
+
+        if (mesa != null && mesa <= 0) {
+            throw new IllegalStateException("A mesa precisa ser um número válido.");
+        }
+
+         if (mesa != null && tipoConsumo == TipoConsumo.VIAGEM) {
+            throw new IllegalStateException("Pedido para viagem não pode ter mesa.");
+        }
+        
         Pedido pedido = new Pedido(numero, cliente.trim(), tipoConsumo, observacao, itens);
+         if (mesa != null) {
+            pedido.definirMesa(mesa);
+        }
         if (cupom != null) {
             pedido.aplicarCupom(cupom);
         }
